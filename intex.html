@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тайный Санта 🎅</title>
+<style>
+:root{color-scheme:dark;--bg1:#0b1a2e;--bg2:#12304a;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--tx:#f4f7fb;--mut:#a9bcd0;--red:#e63946;--grn:#2a9d5c;--gold:#ffd166;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg1:#0b1a2e;--bg2:#12304a}}
+:root[data-theme="dark"]{--bg1:#0b1a2e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--tx);background:linear-gradient(180deg,var(--bg1),var(--bg2));background-color:var(--bg1)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:16px}
+header{text-align:center;padding:18px 0 6px}
+h1{margin:0;font-size:clamp(28px,6vw,44px);font-family:Georgia,serif;text-shadow:0 0 18px rgba(255,209,102,.5)}
+h1 span{color:var(--red)}
+.sub{color:var(--mut);margin:6px 0 0}
+.garland{height:16px;margin:10px 0;background:radial-gradient(circle at 12px 8px,var(--red) 5px,transparent 6px) 0 0/48px 16px,radial-gradient(circle at 36px 8px,var(--gold) 5px,transparent 6px) 0 0/48px 16px,radial-gradient(circle at 24px 8px,var(--grn) 5px,transparent 6px) 0 0/48px 16px;animation:tw 1.6s infinite alternate}
+@keyframes tw{to{opacity:.55}}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+nav button,.btn{border:1px solid var(--line);background:var(--card);color:var(--tx);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit}
+nav button.on,.btn.pri{background:var(--red);border-color:var(--red);font-weight:bold}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.grn{background:var(--grn);border-color:var(--grn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;backdrop-filter:blur(6px)}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}
+input,textarea,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--tx);font:inherit}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.4);border-radius:999px;padding:3px 10px;font-size:13px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.gift{font-size:20px;font-weight:bold;color:var(--gold)}
+.meter{height:8px;background:rgba(255,255,255,.15);border-radius:9px;overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),var(--gold))}
+.mut{color:var(--mut);font-size:14px}
+.empty{text-align:center;color:var(--mut);padding:30px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--grn);padding:12px 18px;border-radius:14px;z-index:50;display:none;max-width:90%}
+#magic{position:fixed;inset:0;z-index:40;background:radial-gradient(circle,#1b3b66,#050c18);display:none;align-items:center;justify-content:center;flex-direction:column;overflow:auto;padding:20px;text-align:center}
+#magic .big{font-size:84px;animation:pop 1.2s ease both}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.4) rotate(10deg)}100%{transform:scale(1)}}
+#magic h2{font-family:Georgia,serif;font-size:30px;margin:6px 0;color:var(--gold);animation:fade 1s .8s both}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+.spark{position:fixed;font-size:22px;pointer-events:none;animation:fly 2.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2) rotate(360deg);opacity:0}}
+.reveal{animation:fade 1s 1.6s both;max-width:520px;width:100%;text-align:left}
+.contact{font-size:18px;color:var(--gold);word-break:break-all}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+<header><h1>🎅 Тайный <span>Санта</span> 🎄</h1><p class="sub">Предлагайте подарки, откликайтесь и творите новогоднее волшебство</p></header>
+<div class="garland"></div>
+<div id="note" class="mut" style="text-align:center"></div>
+<nav id="nav"></nav>
+<main id="main"><div class="empty">❄️ Загружаем сказку…</div></main>
+</div>
+<div id="toast"></div>
+<div id="magic"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,me,profiles={},offers=[],claims=[],tab='offers',myProfile=null,ready=false,firstClaims=true;
+
+/* снег */
+(function(){const c=$('#snow'),x=c.getContext('2d');let w,h,f=[];
+function rs(){w=c.width=innerWidth;h=c.height=innerHeight}rs();addEventListener('resize',rs);
+for(let i=0;i<90;i++)f.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*3+1,s:Math.random()*1+.4,d:Math.random()*6});
+(function t(){x.clearRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.85)';f.forEach(p=>{p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.6;if(p.y>h){p.y=-5;p.x=Math.random()*w}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(t)})()})();
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+
+/* ===== НАСТРОЙКА ОБЩЕЙ БАЗЫ (необязательно) =====
+   null  -> демо-режим: данные хранятся только в вашем браузере.
+   Вставьте сюда конфиг Firebase, чтобы все участники видели общие данные. */
+const FIREBASE_CONFIG = null;
+/* пример:
+const FIREBASE_CONFIG = {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."};
+*/
+let localMode=false;
+
+function localDB(){
+  const L={},read=n=>{try{return JSON.parse(localStorage.getItem('ss_'+n)||'{}')}catch(e){return{}}};
+  const write=(n,o)=>{localStorage.setItem('ss_'+n,JSON.stringify(o));(L[n]||[]).forEach(f=>f())};
+  const snap=n=>{const o=read(n);return{docs:Object.keys(o).map(id=>({id,data:()=>o[id]}))}};
+  addEventListener('storage',e=>{if(e.key&&e.key.startsWith('ss_')&&e.key!=='ss_me')(L[e.key.slice(3)]||[]).forEach(f=>f())});
+  return{
+    collection:n=>({
+      onSnapshot(cb){(L[n]=L[n]||[]).push(()=>cb(snap(n)));setTimeout(()=>cb(snap(n)));return()=>{}},
+      async add(d){const o=read(n);o['i'+Date.now()+Math.random().toString(36).slice(2,6)]=d;write(n,o)}}),
+    doc:p=>{const[n,id]=p.split('/');return{
+      async set(d){const o=read(n);o[id]=d;write(n,o)},
+      async delete(){const o=read(n);delete o[id];write(n,o)}}}
+  };
+}
+function loadScript(u){return new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.onload=r;e.onerror=j;document.head.appendChild(e)})}
+
+async function init(){
+  try{
+    if(FIREBASE_CONFIG){
+      const v='https://www.gstatic.com/firebasejs/10.12.2/';
+      await loadScript(v+'firebase-app-compat.js');
+      await Promise.all([loadScript(v+'firebase-auth-compat.js'),loadScript(v+'firebase-firestore-compat.js')]);
+      firebase.initializeApp(FIREBASE_CONFIG);
+      me=(await firebase.auth().signInAnonymously()).user.uid;
+      db=firebase.firestore();
+    }else{
+      localMode=true;db=localDB();
+      me=localStorage.getItem('ss_me')||('u'+Math.random().toString(36).slice(2,9));
+      localStorage.setItem('ss_me',me);
+    }
+  }catch(e){console.error(e);$('#main').innerHTML='<div class="card empty">Не удалось подключиться к базе. Проверьте настройки Firebase.</div>';return}
+  db.collection('profiles').onSnapshot(s=>{profiles={};s.docs.forEach(d=>profiles[d.id]=d.data());myProfile=profiles[me]||null;ready=true;render()});
+  db.collection('offers').onSnapshot(s=>{offers=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));render()});
+  db.collection('claims').onSnapshot(s=>{
+    const next=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!firstClaims){next.filter(c=>c.giverId===me&&!claims.some(o=>o.id===c.id)).forEach(c=>toast('✨ На ваше предложение откликнулся '+(profiles[c.receiverId]?.name||'участник')+'!'))}
+    firstClaims=false;claims=next;render()});
+}
+
+function switchUser(){
+  const n=prompt('Имя тестового участника (латиницей/цифрами). Новое имя = новый участник:');
+  if(!n)return;me='u_'+n.replace(/\W/g,'');localStorage.setItem('ss_me',me);myProfile=profiles[me]||null;tab=myProfile?'offers':'me';render();
+}
+
+function nav(){
+  $('#note').innerHTML=localMode?'🧪 Демо-режим: данные только в этом браузере. <a href="#" id="sw" style="color:var(--gold)">Войти как другой участник</a>':'';
+  if(localMode)$('#sw').onclick=e=>{e.preventDefault();switchUser()};
+  const items=[['offers','🎁 Предложения'],['new','➕ Новое объявление'],['pairs','💌 Мои пары'],['me','🧝 Моя анкета']];
+  $('#nav').innerHTML=items.map(([k,t])=>`<button class="${tab===k?'on':''}" data-t="${k}">${t}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+}
+
+function chips(p){
+  const a=[];if(p.colors)a.push('🎨 '+p.colors);if(p.hobby)a.push('🎯 '+p.hobby);if(p.job)a.push('💼 '+p.job);if(p.character)a.push('🌟 '+p.character);
+  return '<div class="chips">'+a.map(t=>`<span class="chip">${esc(t)}</span>`).join('')+'</div>'+(p.wishes?`<div class="mut">💭 ${esc(p.wishes)}</div>`:'')+(p.about?`<div class="mut">${esc(p.about)}</div>`:'');
+}
+
+function render(){
+  if(!ready||!me)return;
+  nav();
+  const m=$('#main');
+  if(!myProfile){tab='me'}
+  if(tab==='me')return renderProfile(m);
+  if(tab==='new')return renderNew(m);
+  if(tab==='pairs')return renderPairs(m);
+  renderOffers(m);
+}
+
+function renderProfile(m){
+  const p=myProfile||{};
+  m.innerHTML=`<div class="card"><h2>${myProfile?'Моя анкета':'Добро пожаловать! Расскажите о себе'}</h2>
+  <p class="mut">Эти данные увидит только тот, с кем вы образуете пару — чтобы подарок попал в точку.</p>
+  <label>Как вас называть</label><input id="f_name" value="${esc(p.name)}" maxlength="40">
+  <div class="row"><div><label>Любимая цветовая гамма</label><input id="f_colors" value="${esc(p.colors)}" placeholder="изумрудный, золотой"></div>
+  <div><label>Хобби</label><input id="f_hobby" value="${esc(p.hobby)}" placeholder="йога, настолки, вязание"></div>
+  <div><label>Деятельность / профессия</label><input id="f_job" value="${esc(p.job)}"></div>
+  <div><label>Характер</label><input id="f_character" value="${esc(p.character)}" placeholder="спокойный, весёлый"></div></div>
+  <label>Что бы хотелось получить / чего не нужно</label><textarea id="f_wishes" maxlength="400">${esc(p.wishes)}</textarea>
+  <label>О себе</label><textarea id="f_about" maxlength="500">${esc(p.about)}</textarea>
+  <label>Контакт для связи (Telegram, e-mail, телефон) — откроется только вашей паре</label><input id="f_contact" value="${esc(p.contact)}" maxlength="80">
+  <p><button class="btn pri" id="save">Сохранить 🎄</button></p></div>`;
+  $('#save').onclick=async()=>{
+    const g=k=>$('#f_'+k).value.trim();const d={name:g('name'),colors:g('colors'),hobby:g('hobby'),job:g('job'),character:g('character'),wishes:g('wishes'),about:g('about'),contact:g('contact')};
+    if(!d.name||!d.contact)return toast('Укажите имя и контакт');
+    try{await db.doc('profiles/'+me).set(d);toast('Анкета сохранена ✨');tab='offers'}catch(e){toast('Не удалось сохранить')}
+  };
+}
+
+function renderNew(m){
+  m.innerHTML=`<div class="card"><h2>Новое объявление</h2>
+  <p class="mut">Например: «Готов(а) сделать 3 подарка по 1000 ₽». Откликнуться смогут столько участников, сколько подарков вы указали.</p>
+  <div class="row"><div><label>Сколько подарков</label><input id="o_n" type="number" min="1" max="20" value="1"></div>
+  <div><label>Бюджет одного подарка, ₽</label><input id="o_b" type="number" min="0" step="100" value="1000"></div></div>
+  <label>Пожелания и комментарий</label><textarea id="o_t" maxlength="300" placeholder="Люблю дарить handmade и книги"></textarea>
+  <p><button class="btn pri" id="pub">Опубликовать 🎁</button></p></div>`;
+  $('#pub').onclick=async()=>{
+    const n=Math.max(1,Math.min(20,+$('#o_n').value||1)),b=Math.max(0,+$('#o_b').value||0);
+    try{await db.collection('offers').add({uid:me,count:n,budget:b,text:$('#o_t').value.trim(),ts:Date.now()});toast('Объявление опубликовано!');tab='offers';render()}catch(e){toast('Ошибка публикации')}
+  };
+}
+
+function renderOffers(m){
+  if(!offers.length){m.innerHTML='<div class="card empty">Пока нет объявлений. Станьте первым Сантой! 🎅</div>';return}
+  m.innerHTML=offers.map(o=>{
+    const taken=claims.filter(c=>c.offerId===o.id),left=o.count-taken.length,mine=o.uid===me,done=taken.some(c=>c.receiverId===me),p=profiles[o.uid]||{name:'Участник'};
+    return `<div class="card"><div class="top"><div><b>🎅 ${esc(p.name)}</b>${mine?' <span class="chip">ваше</span>':''}
+    <div class="gift">${o.count} × ${Number(o.budget).toLocaleString('ru-RU')} ₽</div></div>
+    <div class="mut">Осталось ${left} из ${o.count}</div></div>
+    ${o.text?`<p>${esc(o.text)}</p>`:''}${chips(p)}
+    <div class="meter"><i style="width:${taken.length/o.count*100}%"></i></div>
+    ${mine?`<button class="btn" data-del="${o.id}">Удалить объявление</button>`:
+     `<button class="btn grn" data-claim="${o.id}" ${left<=0||done?'disabled':''}>${done?'Вы уже откликнулись ✓':left<=0?'Все подарки разобраны':'Откликнуться 🎄'}</button>`}</div>`}).join('');
+  m.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claim(b.dataset.claim));
+  m.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Удалить объявление?')){try{await db.doc('offers/'+b.dataset.del).delete()}catch(e){toast('Не удалось удалить')}}});
+}
+
+async function claim(oid){
+  const o=offers.find(x=>x.id===oid);if(!o)return;
+  if(claims.filter(c=>c.offerId===oid).length>=o.count)return toast('Все подарки уже разобраны');
+  try{
+    await db.doc('claims/'+oid+'_'+me).set({offerId:oid,giverId:o.uid,receiverId:me,ts:Date.now()});
+    magic(o.uid);
+  }catch(e){toast('Не удалось откликнуться')}
+}
+
+function pairCard(otherId,role){
+  const p=profiles[otherId]||{name:'Участник'};
+  return `<div class="card"><div class="mut">${role==='give'?'🎁 Вы дарите подарок для':'🎅 Вам готовит подарок'}</div>
+  <h3 style="margin:4px 0">${esc(p.name)}</h3>${chips(p)}
+  <div class="mut">Связаться:</div><div class="contact">${esc(p.contact||'—')}</div></div>`;
+}
+
+function renderPairs(m){
+  const my=claims.filter(c=>c.giverId===me||c.receiverId===me);
+  if(!my.length){m.innerHTML='<div class="card empty">Пар пока нет. Откликнитесь на объявление или дождитесь отклика на своё ✨</div>';return}
+  m.innerHTML=my.map(c=>c.giverId===me?pairCard(c.receiverId,'give'):pairCard(c.giverId,'get')).join('');
+}
+
+function magic(otherId){
+  const el=$('#magic'),p=profiles[otherId]||{name:'Участник'};
+  el.style.display='flex';
+  el.innerHTML=`<div class="big">🎁</div><h2>Магия случилась! ✨</h2><p class="mut" style="animation:fade 1s 1.2s both">Вы нашли друг друга — обменяйтесь контактами</p>
+  <div class="reveal"><div class="card"><div class="mut">Ваш Санта</div><h3 style="margin:4px 0">${esc(p.name)}</h3>${chips(p)}<div class="mut">Контакт:</div><div class="contact">${esc(p.contact||'—')}</div></div>
+  <div class="card"><div class="mut">Ваш контакт передан паре</div><div class="contact">${esc(myProfile?.contact||'')}</div></div>
+  <p style="text-align:center"><button class="btn pri" id="mc">Спасибо, Санта! 🎄</button></p></div>`;
+  $('#mc').onclick=()=>{el.style.display='none';tab='pairs';render()};
+  const em=['✨','⭐','❄️','🎄','🎁','🔔','💫'];
+  for(let i=0;i<46;i++){const s=document.createElement('div');s.className='spark';s.textContent=em[i%em.length];
+    s.style.left='50%';s.style.top='38%';s.style.setProperty('--dx',(Math.random()*90-45)+'vw');s.style.setProperty('--dy',(Math.random()*80-40)+'vh');s.style.animationDelay=(Math.random()*.8)+'s';el.appendChild(s);setTimeout(()=>s.remove(),3200)}
+}
+
+init();
+</script>
+</body>
+</html>
